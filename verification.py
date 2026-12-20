@@ -14,3 +14,23 @@ def verify_block(block):
     return True
 
 
+def verify_blockchain(blockchain):
+    blockchain.load()
+
+    if not blockchain.blocks:
+        return False
+
+    for i, block in enumerate(blockchain.blocks):
+        if not verify_block(block):
+            return False
+
+        if i > 0:
+            previous_block = blockchain.blocks[i - 1]
+
+            if block.previous_hash != previous_block.calculate_hash():
+                return False
+
+            if block.index != previous_block.index + 1:
+                return False
+
+    return True
