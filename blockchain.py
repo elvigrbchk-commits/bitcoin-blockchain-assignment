@@ -7,7 +7,7 @@ from merkle_tree import build_merkle_tree
 
 
 class Blockchain:
-    def __init__(self, miner, file_name="chain1.json"):
+    def __init__(self, miner, file_name="chain.json"):
         self.miner = miner
         self.file_name = file_name
         self.blocks = []
