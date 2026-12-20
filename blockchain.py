@@ -55,4 +55,21 @@ class Blockchain:
         if not self.blocks:
             self.create_genesis_block()
 
+    def create_genesis_block(self):
+        records = ["Genesis Block"]
+
+        tree = build_merkle_tree_artificial(records)
+        merkle_root = tree[-1][0]
+        genesis = Block(
+            0,
+            int(time.time()),
+            "0" * 64,
+            merkle_root,
+            self.miner,
+            0,
+            records
+        )
+
+        self.blocks.append(genesis)
+        self.save()
    
