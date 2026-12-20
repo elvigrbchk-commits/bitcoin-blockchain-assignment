@@ -31,3 +31,28 @@ class Blockchain:
         }
         with open(self.file_name, "w") as file:
             json.dump(data, file, indent=4)
+    def load(self):
+        if not os.path.exists(self.file_name):
+            self.create_genesis_block()
+            return
+
+        with open(self.file_name, "r") as file:
+            data = json.load(file)
+
+        self.pending_records = data.get("pending_records", [])
+        self.blocks = [
+            Block(
+                item["index"],
+                item["timestamp"],
+                item["previous_hash"],
+                item["merkle_root"],
+                item["miner"],
+                item["nonce"],
+                item["records"]
+            )
+            for item in data.get("blocks", [])
+        ]
+        if not self.blocks:
+            self.create_genesis_block()
+
+   
