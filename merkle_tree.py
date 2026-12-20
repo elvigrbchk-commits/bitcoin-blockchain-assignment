@@ -43,3 +43,13 @@ def get_merkle_proof(tree, index):
         index //= 2
 
     return proof
+def verify_merkle_proof(record, proof, merkle_root):
+    current_hash = sha256(record)
+
+    for sibling_hash, side in proof:
+        if side == "left":
+            current_hash = sha256(sibling_hash + current_hash)
+        else:
+            current_hash = sha256(current_hash + sibling_hash)
+
+    return current_hash == merkle_root
