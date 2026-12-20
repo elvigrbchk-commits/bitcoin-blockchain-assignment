@@ -14,7 +14,15 @@ class Block:
         self.records = records
 
     def get_header(self):
-        pass
+        header = (
+            str(self.index)
+            + str(self.timestamp)
+            + self.previous_hash
+            + self.merkle_root
+            + self.miner
+            + str(self.nonce)
+        )
+        return header
 
     def calculate_hash(self):
-        pass
+        return sha256(self.get_header())
