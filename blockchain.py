@@ -3,11 +3,11 @@ import os
 import time
 
 from block import Block
-from merkle_tree import build_merkle_tree_artificial
+from merkle_tree import build_merkle_tree
 
 
 class Blockchain:
-    def __init__(self, miner, file_name="chain.json"):
+    def __init__(self, miner, file_name="chain1.json"):
         self.miner = miner
         self.file_name = file_name
         self.blocks = []
@@ -58,7 +58,7 @@ class Blockchain:
     def create_genesis_block(self):
         records = ["Genesis Block"]
 
-        tree = build_merkle_tree_artificial(records)
+        tree = build_merkle_tree(records)
         merkle_root = tree[-1][0]
         genesis = Block(
             0,
