@@ -22,3 +22,24 @@ def build_merkle_tree(records):
         tree.append(current_level)
 
     return tree
+def get_merkle_proof(tree, index):
+    if not tree or index < 0 or index >= len(tree[0]):
+        raise ValueError("Invalid record index")
+
+    proof = []
+
+    for level in tree[:-1]:
+        if index % 2 == 0:
+            sibling_index = index + 1
+            side = "right"
+        else:
+            sibling_index = index - 1
+            side = "left"
+
+        if sibling_index >= len(level):
+            sibling_index = index
+
+        proof.append((level[sibling_index], side))
+        index //= 2
+
+    return proof
