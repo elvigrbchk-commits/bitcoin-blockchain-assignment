@@ -72,4 +72,11 @@ class Blockchain:
 
         self.blocks.append(genesis)
         self.save()
-   
+    def add_record(self, record):
+        self.load()
+        self.pending_records.append(record)
+        self.save()
+
+    def get_latest_block(self):
+        self.load()
+        return self.blocks[-1]
