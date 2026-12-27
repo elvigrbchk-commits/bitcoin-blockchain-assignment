@@ -215,6 +215,34 @@ class TestUTXOSet(unittest.TestCase):
 
         self.assertEqual(self.utxo_set.get_balance(self.address), 100)
 
+    def test_create_change_output(self):
+        change = self.utxo_set.create_change_output(
+            self.address, 100, 70, 10
+        )
+
+        self.assertEqual(
+            change,
+            {"address": self.address, "amount": 20}
+        )
+
+    def test_no_change_output(self):
+        change = self.utxo_set.create_change_output(
+            self.address, 100, 90, 10
+        )
+
+        self.assertIsNone(change)
+
+    def test_create_transaction_outputs(self):
+        inputs, outputs = self.utxo_set.create_transaction_outputs(
+            self.address, "Bob", 70, 10
+        )
+
+        self.assertEqual(len(inputs), 1)
+        self.assertEqual(outputs[0]["address"], "Bob")
+        self.assertEqual(outputs[0]["amount"], 70)
+        self.assertEqual(outputs[1]["address"], self.address)
+        self.assertEqual(outputs[1]["amount"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()
