@@ -1,4 +1,5 @@
 from merkle_tree import build_merkle_tree
+from account import generate_address
 
 
 def verify_block(block):
@@ -15,6 +16,12 @@ def verify_block(block):
         return False
 
     if block.validator_public_key is None:
+        return False
+
+    # Check that the public key belongs to the block miner
+    validator_address = generate_address(block.validator_public_key)
+
+    if validator_address != block.miner:
         return False
 
     return block.verify_signature()

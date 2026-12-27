@@ -3,6 +3,9 @@ import unittest
 from block import Block
 from rsa import generate_keys
 
+from account import generate_address
+from verification import verify_block
+from merkle_tree import build_merkle_tree
 
 class TestBlockSignature(unittest.TestCase):
 
@@ -54,7 +57,24 @@ class TestBlockSignature(unittest.TestCase):
         self.assertFalse(
             self.block.verify_signature(self.public_key)
         )
+    def test_verify_block_with_wrong_public_key(self):
+        wrong_public_key, _ = generate_keys(512)
 
+        merkle_root = build_merkle_tree(["Transaction 1"])[-1][0]
+
+        block = Block(
+            index=1,
+            timestamp=1234567890,
+            previous_hash="a" * 64,
+            merkle_root=merkle_root,
+            miner=generate_address(self.public_key),
+            nonce=0,
+            records=["Transaction 1"]
+        )
+
+        block.sign_block(self.private_key, wrong_public_key)
+
+        self.assertFalse(verify_block(block))
 
 if __name__ == "__main__":
     unittest.main()
