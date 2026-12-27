@@ -4,6 +4,7 @@ import time
 
 from block import Block
 from merkle_tree import build_merkle_tree
+from utxo import UTXO, UTXOSet
 
 
 class Blockchain:
@@ -12,6 +13,7 @@ class Blockchain:
         self.file_name = file_name
         self.blocks = []
         self.pending_records = []
+        self.utxo_set = UTXOSet()
         self.load()
 
     def save(self):
@@ -29,7 +31,11 @@ class Blockchain:
                 }
                 for block in self.blocks
             ],
-            "pending_records": self.pending_records
+            "pending_records": self.pending_records,
+            "utxos": [
+                utxo.to_dict()
+                for utxo in self.utxo_set.utxos.values()
+            ]
         }
 
         with open(self.file_name, "w") as file:
@@ -58,6 +64,19 @@ class Blockchain:
             )
             for item in data.get("blocks", [])
         ]
+
+        self.utxo_set = UTXOSet()
+
+        for item in data.get("utxos", []):
+            self.utxo_set.add_utxo(
+                UTXO(
+                    item["transaction_id"],
+                    item["output_number"],
+                    item["address"],
+                    item["amount"],
+                    item.get("locked", False)
+                )
+            )
 
         if not self.blocks:
             self.create_genesis_block()
