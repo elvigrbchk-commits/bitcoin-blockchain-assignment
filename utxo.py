@@ -109,3 +109,55 @@ class UTXOSet:
                 return selected
 
         raise ValueError("Insufficient funds")
+
+    def apply_transaction(self, transaction):
+        transaction.validate_structure()
+
+        if transaction.type != "transfer":
+            raise ValueError("Only transfer transactions are supported")
+
+        if not transaction.inputs:
+            raise ValueError("Transaction must have at least one input")
+
+        input_utxos = []
+
+        for input_data in transaction.inputs:
+            utxo = self.get_utxo(
+                input_data["transaction_id"],
+                input_data["output_number"]
+            )
+
+            if utxo is None:
+                raise ValueError("Input UTXO not found")
+
+            if utxo.locked:
+                raise ValueError("Cannot spend locked UTXO")
+
+            input_utxos.append(utxo)
+
+        input_total = sum(utxo.amount for utxo in input_utxos)
+        output_total = sum(output["amount"] for output in transaction.outputs)
+
+        if output_total > input_total:
+            raise ValueError("Insufficient input amount")
+
+        transaction_id = transaction.calculate_hash()
+
+        for utxo in input_utxos:
+            self.remove_utxo(
+                utxo.transaction_id,
+                utxo.output_number
+            )
+
+        for index, output in enumerate(transaction.outputs):
+            new_utxo = UTXO(
+                transaction_id,
+                index,
+                output["address"],
+                output["amount"],
+                output.get("locked", False)
+            )
+
+            self.add_utxo(new_utxo)
+
+        return True
