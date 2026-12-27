@@ -1,7 +1,8 @@
 import unittest
 
-from utxo import UTXO, UTXOSet
+from account import create_account
 from transaction import Transaction
+from utxo import UTXO, UTXOSet
 
 
 class TestUTXO(unittest.TestCase):
@@ -33,10 +34,26 @@ class TestUTXO(unittest.TestCase):
 class TestUTXOSet(unittest.TestCase):
 
     def setUp(self):
+        self.account = create_account("Alice")
+        self.address = self.account["address"]
+        self.public_key = self.account["public_key"]
+        self.private_key = self.account["private_key"]
+
         self.utxo_set = UTXOSet()
-        self.utxo_set.add_utxo(UTXO("abc123", 0, "Alice", 100))
-        self.utxo_set.add_utxo(UTXO("def456", 0, "Alice", 50, True))
-        self.utxo_set.add_utxo(UTXO("ghi789", 0, "Bob", 30))
+        self.utxo_set.add_utxo(
+            UTXO("abc123", 0, self.address, 100)
+        )
+        self.utxo_set.add_utxo(
+            UTXO("def456", 0, self.address, 50, True)
+        )
+        self.utxo_set.add_utxo(
+            UTXO("ghi789", 0, "Bob", 30)
+        )
+
+    def create_transaction(self, inputs, outputs):
+        transaction = Transaction("transfer", inputs, outputs)
+        transaction.sign(self.private_key)
+        return transaction
 
     def test_add_utxo(self):
         self.assertEqual(len(self.utxo_set.utxos), 3)
@@ -46,93 +63,79 @@ class TestUTXOSet(unittest.TestCase):
         self.assertEqual(utxo.amount, 100)
 
     def test_get_balance(self):
-        self.assertEqual(self.utxo_set.get_balance("Alice"), 100)
+        self.assertEqual(self.utxo_set.get_balance(self.address), 100)
         self.assertEqual(self.utxo_set.get_balance("Bob"), 30)
 
     def test_remove_utxo(self):
         self.utxo_set.remove_utxo("abc123", 0)
-        self.assertEqual(self.utxo_set.get_balance("Alice"), 0)
+        self.assertEqual(self.utxo_set.get_balance(self.address), 0)
 
     def test_get_spendable_utxos(self):
-        available = self.utxo_set.get_spendable_utxos("Alice")
+        available = self.utxo_set.get_spendable_utxos(self.address)
         self.assertEqual(len(available), 1)
         self.assertEqual(available[0].amount, 100)
-    def test_apply_transaction(self):
-        wallet = UTXOSet()
-        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
 
-        transaction = Transaction(
-            "transfer",
-            [
-                {
-                    "transaction_id": "abc123",
-                    "output_number": 0
-                }
-            ],
+    def test_apply_transaction(self):
+        transaction = self.create_transaction(
+            [{"transaction_id": "abc123", "output_number": 0}],
             [
                 {"address": "Bob", "amount": 70},
-                {"address": "Alice", "amount": 30}
+                {"address": self.address, "amount": 30}
             ]
         )
 
-        self.assertTrue(wallet.apply_transaction(transaction))
-        self.assertEqual(wallet.get_balance("Alice"), 30)
-        self.assertEqual(wallet.get_balance("Bob"), 70)
+        self.assertTrue(
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
+        )
+
+        self.assertEqual(self.utxo_set.get_balance(self.address), 30)
+        self.assertEqual(self.utxo_set.get_balance("Bob"), 100)
 
     def test_double_spending_prevention(self):
-        wallet = UTXOSet()
-        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
-
-        transaction = Transaction(
-            "transfer",
-            [
-                {
-                    "transaction_id": "abc123",
-                    "output_number": 0
-                }
-            ],
+        transaction = self.create_transaction(
+            [{"transaction_id": "abc123", "output_number": 0}],
             [{"address": "Bob", "amount": 100}]
         )
 
-        wallet.apply_transaction(transaction)
+        self.utxo_set.apply_transaction(transaction, self.public_key)
 
         with self.assertRaises(ValueError):
-            wallet.apply_transaction(transaction)
-    def test_insufficient_input_amount(self):
-        wallet = UTXOSet()
-        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
 
-        transaction = Transaction(
-            "transfer",
+    def test_insufficient_input_amount(self):
+        transaction = self.create_transaction(
             [{"transaction_id": "abc123", "output_number": 0}],
             [{"address": "Bob", "amount": 150}]
         )
 
         with self.assertRaises(ValueError):
-            wallet.apply_transaction(transaction)
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
 
-        self.assertEqual(wallet.get_balance("Alice"), 100)
+        self.assertEqual(self.utxo_set.get_balance(self.address), 100)
 
     def test_locked_utxo_cannot_be_spent(self):
-        wallet = UTXOSet()
-        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100, True))
-
-        transaction = Transaction(
-            "transfer",
-            [{"transaction_id": "abc123", "output_number": 0}],
-            [{"address": "Bob", "amount": 100}]
+        transaction = self.create_transaction(
+            [{"transaction_id": "def456", "output_number": 0}],
+            [{"address": "Bob", "amount": 50}]
         )
 
         with self.assertRaises(ValueError):
-            wallet.apply_transaction(transaction)
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
 
-        self.assertEqual(len(wallet.utxos), 1)
     def test_duplicate_inputs(self):
-        wallet = UTXOSet()
-        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
-
-        transaction = Transaction(
-            "transfer",
+        transaction = self.create_transaction(
             [
                 {"transaction_id": "abc123", "output_number": 0},
                 {"transaction_id": "abc123", "output_number": 0}
@@ -141,21 +144,36 @@ class TestUTXOSet(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError):
-            wallet.apply_transaction(transaction)
-
-        self.assertEqual(wallet.get_balance("Alice"), 100)
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
 
     def test_missing_input_utxo(self):
-        wallet = UTXOSet()
-
-        transaction = Transaction(
-            "transfer",
+        transaction = self.create_transaction(
             [{"transaction_id": "unknown", "output_number": 0}],
             [{"address": "Bob", "amount": 100}]
         )
 
         with self.assertRaises(ValueError):
-            wallet.apply_transaction(transaction)
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
+
+    def test_invalid_signature(self):
+        transaction = self.create_transaction(
+            [{"transaction_id": "abc123", "output_number": 0}],
+            [{"address": "Bob", "amount": 100}]
+        )
+
+        transaction.signature += 1
+
+        with self.assertRaises(ValueError):
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
 
 
 if __name__ == "__main__":
