@@ -32,7 +32,7 @@ class Transaction:
         transaction_data = str(self.to_dict())
         self.transaction_id = sha256(transaction_data)
         return self.transaction_id
-    
+
     def validate_structure(self):
         valid_types = {
             "faucet",
@@ -54,5 +54,46 @@ class Transaction:
 
         if not isinstance(self.note, str):
             raise ValueError("Note must be a string")
+
+        for input_data in self.inputs:
+            if not isinstance(input_data, dict):
+                raise ValueError("Each input must be a dictionary")
+
+            transaction_id = input_data.get("transaction_id")
+            output_number = input_data.get("output_number")
+
+            if not isinstance(transaction_id, str) or not transaction_id:
+                raise ValueError("Input transaction ID cannot be empty")
+
+            if (
+                not isinstance(output_number, int)
+                or isinstance(output_number, bool)
+                or output_number < 0
+            ):
+                raise ValueError(
+                    "Output number must be a non-negative integer"
+                )
+
+        for output in self.outputs:
+            if not isinstance(output, dict):
+                raise ValueError("Each output must be a dictionary")
+
+            address = output.get("address")
+            amount = output.get("amount")
+
+            if not isinstance(address, str) or not address:
+                raise ValueError("Output address cannot be empty")
+
+            if (
+                not isinstance(amount, int)
+                or isinstance(amount, bool)
+                or amount <= 0
+            ):
+                raise ValueError(
+                    "Output amount must be a positive integer"
+                )
+
+            if "locked" in output and not isinstance(output["locked"], bool):
+                raise ValueError("Locked must be a boolean")
 
         return True
