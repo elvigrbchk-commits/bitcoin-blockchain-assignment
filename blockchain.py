@@ -8,8 +8,14 @@ from utxo import UTXO, UTXOSet
 
 
 class Blockchain:
-    def __init__(self, miner, file_name="chain.json"):
+    def __init__(
+        self,
+        miner,
+        file_name="chain.json",
+        validator_address=None
+    ):
         self.miner = miner
+        self.validator_address = validator_address or miner
         self.file_name = file_name
         self.blocks = []
         self.pending_records = []
@@ -38,7 +44,7 @@ class Blockchain:
             ]
         }
 
-        with open(self.file_name, "w") as file:
+        with open(self.file_name, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
 
     def load(self):
@@ -46,7 +52,7 @@ class Blockchain:
             self.create_genesis_block()
             return
 
-        with open(self.file_name, "r") as file:
+        with open(self.file_name, "r", encoding="utf-8") as file:
             data = json.load(file)
 
         self.pending_records = data.get("pending_records", [])
@@ -101,7 +107,7 @@ class Blockchain:
         genesis_utxo = UTXO(
             genesis.calculate_hash(),
             0,
-            self.miner,
+            self.validator_address,
             50
         )
 

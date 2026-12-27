@@ -1,6 +1,9 @@
+from account import create_account
+from wallet import save_wallet
 from blockchain import Blockchain
 from mining import mine_block
 from verification import verify_blockchain
+
 
 def display_blocks(blockchain):
     blockchain.load()
@@ -15,9 +18,27 @@ def display_blocks(blockchain):
         print("Hash:", block.calculate_hash())
         print("Records:", block.records)
 
+
 def main():
-    miner = input("Enter miner name: ")
-    blockchain = Blockchain(miner)
+    miner = input("Enter validator name: ")
+
+    account = create_account(miner)
+    wallet_path = save_wallet(account)
+
+    print("\nWallet created successfully.")
+    print("Validator:", account["name"])
+    print("Wallet address:", account["address"])
+    print("Wallet saved to:", wallet_path)
+
+    blockchain = Blockchain(
+        miner=account["name"],
+        validator_address=account["address"]
+    )
+
+    print(
+        "Genesis balance:",
+        blockchain.utxo_set.get_balance(account["address"])
+    )
 
     while True:
         print("\nBLOCKCHAIN MENU")
