@@ -93,8 +93,13 @@ class Blockchain:
         if not self.blocks:
             self.create_genesis_block()
 
+
     def create_genesis_block(self):
-        records = ["Genesis Block"]
+        records = [
+            "Genesis Block",
+            f"Genesis transaction: 50 locked coins to {self.validator_address}"
+        ]
+
         tree = build_merkle_tree(records)
         merkle_root = tree[-1][0]
 
@@ -114,11 +119,13 @@ class Blockchain:
             genesis.calculate_hash(),
             0,
             self.validator_address,
-            50
+            50,
+            locked=True
         )
 
         self.utxo_set.add_utxo(genesis_utxo)
         self.save()
+
 
     def add_record(self, record):
         self.load()

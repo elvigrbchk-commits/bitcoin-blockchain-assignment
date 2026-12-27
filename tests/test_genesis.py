@@ -23,15 +23,22 @@ class TestGenesis(unittest.TestCase):
         self.assertEqual(len(blockchain.blocks), 1)
         self.assertEqual(blockchain.blocks[0].index, 0)
 
-    def test_genesis_has_initial_validator_reward(self):
+    
+    def test_genesis_has_initial_validator_stake(self):
         blockchain = Blockchain("TestValidator", self.file_name)
 
         self.assertEqual(
-            blockchain.utxo_set.get_balance("TestValidator"),
+            blockchain.utxo_set.get_stake("TestValidator"),
             50
         )
 
-    def test_genesis_reward_goes_to_wallet_address(self):
+        self.assertEqual(
+            blockchain.utxo_set.get_balance("TestValidator"),
+            0
+        )
+
+
+    def test_genesis_stake_goes_to_wallet_address(self):
         wallet_address = "validator_wallet_address"
 
         blockchain = Blockchain(
@@ -41,12 +48,17 @@ class TestGenesis(unittest.TestCase):
         )
 
         self.assertEqual(
-            blockchain.utxo_set.get_balance(wallet_address),
+            blockchain.utxo_set.get_stake(wallet_address),
             50
         )
 
         self.assertEqual(
-            blockchain.utxo_set.get_balance("TestValidator"),
+            blockchain.utxo_set.get_balance(wallet_address),
+            0
+        )
+
+        self.assertEqual(
+            blockchain.utxo_set.get_stake("TestValidator"),
             0
         )
 

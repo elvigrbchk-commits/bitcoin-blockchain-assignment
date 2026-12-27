@@ -6,7 +6,6 @@ import unittest
 from account import create_account
 from blockchain import Blockchain
 from mining import mine_block
-from transaction import Transaction
 from verification import verify_blockchain
 from wallet import save_wallet
 
@@ -32,34 +31,7 @@ class TestBlockchain(unittest.TestCase):
             validator_address=self.address
         )
 
-        # Lock the initial Genesis reward as stake.
-        genesis_id = self.blockchain.blocks[0].calculate_hash()
-
-        stake_transaction = Transaction(
-            "stake",
-            [
-                {
-                    "transaction_id": genesis_id,
-                    "output_number": 0
-                }
-            ],
-            [
-                {
-                    "address": self.address,
-                    "amount": 50,
-                    "locked": True
-                }
-            ],
-            note="Initial validator stake"
-        )
-
-        stake_transaction.sign(self.account["private_key"])
-
-        self.blockchain.utxo_set.apply_transaction(
-            stake_transaction,
-            self.account["public_key"]
-        )
-
+        # Genesis already provides 50 locked coins as validator stake.
         self.blockchain.save()
 
     def tearDown(self):

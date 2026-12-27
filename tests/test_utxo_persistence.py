@@ -65,7 +65,6 @@ class TestUTXOPersistence(unittest.TestCase):
             self.file_name
         )
 
-        # Two added UTXOs plus one Genesis UTXO.
         self.assertEqual(
             len(loaded_blockchain.utxo_set.utxos),
             3
@@ -82,8 +81,13 @@ class TestUTXOPersistence(unittest.TestCase):
         )
 
         self.assertEqual(
-            loaded_blockchain.utxo_set.get_balance("TestMiner"),
+            loaded_blockchain.utxo_set.get_stake("TestMiner"),
             50
+        )
+
+        self.assertEqual(
+            loaded_blockchain.utxo_set.get_balance("TestMiner"),
+            0
         )
 
 

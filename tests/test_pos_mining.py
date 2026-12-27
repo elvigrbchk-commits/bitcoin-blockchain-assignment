@@ -1,3 +1,4 @@
+
 import os
 import tempfile
 import unittest
@@ -46,16 +47,19 @@ class TestPOSMining(unittest.TestCase):
             validator_address=self.validator_a["address"]
         )
 
+        # Genesis already gives Validator A 50 locked coins.
+        # Add 10 more locked coins to Validator A.
         self.blockchain.utxo_set.add_utxo(
             UTXO(
-                "stake_a",
+                "additional_stake_a",
                 0,
                 self.validator_a["address"],
-                60,
+                10,
                 True
             )
         )
 
+        # Give Validator B 40 locked coins.
         self.blockchain.utxo_set.add_utxo(
             UTXO(
                 "stake_b",
