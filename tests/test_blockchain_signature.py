@@ -31,17 +31,21 @@ class TestBlockchainSignature(unittest.TestCase):
                 records=["Transaction 1"]
             )
 
-            block.sign_block(private_key)
+            block.sign_block(private_key, public_key)
 
             blockchain.blocks.append(block)
             blockchain.save()
 
-            with open(file_name, "r") as file:
+            with open(file_name, "r", encoding="utf-8") as file:
                 data = json.load(file)
 
             self.assertEqual(
                 data["blocks"][1]["signature"],
                 block.signature
+            )
+            self.assertEqual(
+                data["blocks"][1]["validator_public_key"],
+                list(public_key)
             )
 
             loaded_blockchain = Blockchain(
@@ -55,10 +59,11 @@ class TestBlockchainSignature(unittest.TestCase):
                 loaded_block.signature,
                 block.signature
             )
-
-            self.assertTrue(
-                loaded_block.verify_signature(public_key)
+            self.assertEqual(
+                loaded_block.validator_public_key,
+                public_key
             )
+            self.assertTrue(loaded_block.verify_signature())
 
 
 if __name__ == "__main__":

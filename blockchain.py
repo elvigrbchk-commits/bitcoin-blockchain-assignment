@@ -33,7 +33,12 @@ class Blockchain:
                     "miner": block.miner,
                     "nonce": block.nonce,
                     "records": block.records,
-                    "signature": block.signature
+                    "signature": block.signature,
+                    "validator_public_key": (
+                        list(block.validator_public_key)
+                        if block.validator_public_key is not None
+                        else None
+                    )
                 }
                 for block in self.blocks
             ],
@@ -66,7 +71,8 @@ class Blockchain:
                 item["miner"],
                 item["nonce"],
                 item["records"],
-                item.get("signature")
+                item.get("signature"),
+                item.get("validator_public_key")
             )
             for item in data.get("blocks", [])
         ]
