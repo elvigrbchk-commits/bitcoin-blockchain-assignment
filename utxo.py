@@ -193,6 +193,7 @@ class UTXOSet:
 
         return inputs, outputs
 
+
     def apply_transaction(self, transaction, public_key):
         from digital_signature import verify_signature
         from account import generate_address
@@ -257,13 +258,7 @@ class UTXOSet:
         if output_total + transaction.fee > input_total:
             raise ValueError("Insufficient input amount")
 
-        transaction_id = transaction.calculate_hash()
-
-        for utxo in input_utxos:
-            self.remove_utxo(
-                utxo.transaction_id,
-                utxo.output_number
-            )
+        new_utxos = []
 
         for index, output in enumerate(transaction.outputs):
             new_utxo = UTXO(
@@ -274,6 +269,18 @@ class UTXOSet:
                 output.get("locked", False)
             )
 
-            self.add_utxo(new_utxo)
+            if new_utxo.get_id() in self.utxos:
+                raise ValueError("UTXO already exists")
+
+            new_utxos.append(new_utxo)
+
+        for utxo in input_utxos:
+            self.remove_utxo(
+                utxo.transaction_id,
+                utxo.output_number
+            )
+
+        for utxo in new_utxos:
+            self.add_utxo(utxo)
 
         return True
