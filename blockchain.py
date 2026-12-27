@@ -97,6 +97,15 @@ class Blockchain:
         )
 
         self.blocks.append(genesis)
+
+        genesis_utxo = UTXO(
+            genesis.calculate_hash(),
+            0,
+            self.miner,
+            50
+        )
+
+        self.utxo_set.add_utxo(genesis_utxo)
         self.save()
 
     def add_record(self, record):

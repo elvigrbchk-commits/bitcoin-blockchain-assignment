@@ -1,0 +1,42 @@
+import os
+import tempfile
+import unittest
+
+from blockchain import Blockchain
+
+
+class TestGenesis(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.file_name = os.path.join(
+            self.temp_dir.name,
+            "genesis_chain.json"
+        )
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_genesis_block_is_created(self):
+        blockchain = Blockchain(
+            "TestValidator",
+            self.file_name
+        )
+
+        self.assertEqual(len(blockchain.blocks), 1)
+        self.assertEqual(blockchain.blocks[0].index, 0)
+
+    def test_genesis_has_initial_validator_reward(self):
+        blockchain = Blockchain(
+            "TestValidator",
+            self.file_name
+        )
+
+        self.assertEqual(
+            blockchain.utxo_set.get_balance("TestValidator"),
+            50
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
