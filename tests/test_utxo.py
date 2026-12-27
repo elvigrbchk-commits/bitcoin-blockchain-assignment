@@ -50,8 +50,13 @@ class TestUTXOSet(unittest.TestCase):
             UTXO("ghi789", 0, "Bob", 30)
         )
 
-    def create_transaction(self, inputs, outputs):
-        transaction = Transaction("transfer", inputs, outputs)
+    def create_transaction(self, inputs, outputs, fee=0):
+        transaction = Transaction(
+            "transfer",
+            inputs,
+            outputs,
+            fee=fee
+        )
         transaction.sign(self.private_key)
         return transaction
 
@@ -174,6 +179,41 @@ class TestUTXOSet(unittest.TestCase):
                 transaction,
                 self.public_key
             )
+
+    def test_transaction_fee(self):
+        transaction = self.create_transaction(
+            [{"transaction_id": "abc123", "output_number": 0}],
+            [
+                {"address": "Bob", "amount": 70},
+                {"address": self.address, "amount": 20}
+            ],
+            fee=10
+        )
+
+        self.assertTrue(
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
+        )
+
+        self.assertEqual(self.utxo_set.get_balance("Bob"), 100)
+        self.assertEqual(self.utxo_set.get_balance(self.address), 20)
+
+    def test_insufficient_amount_with_fee(self):
+        transaction = self.create_transaction(
+            [{"transaction_id": "abc123", "output_number": 0}],
+            [{"address": "Bob", "amount": 95}],
+            fee=10
+        )
+
+        with self.assertRaises(ValueError):
+            self.utxo_set.apply_transaction(
+                transaction,
+                self.public_key
+            )
+
+        self.assertEqual(self.utxo_set.get_balance(self.address), 100)
 
 
 if __name__ == "__main__":
