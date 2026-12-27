@@ -84,6 +84,24 @@ class UTXOSet:
             if utxo.address == address and not utxo.locked
         )
 
+    def get_stake(self, address):
+        return sum(
+            utxo.amount
+            for utxo in self.utxos.values()
+            if utxo.address == address and utxo.locked
+        )
+
+    def get_validators(self):
+        stakes = {}
+
+        for utxo in self.utxos.values():
+            if utxo.locked:
+                stakes[utxo.address] = (
+                    stakes.get(utxo.address, 0) + utxo.amount
+                )
+
+        return stakes
+
     def remove_utxo(self, transaction_id, output_number):
         utxo_id = f"{transaction_id}:{output_number}"
 
@@ -193,15 +211,14 @@ class UTXOSet:
 
         return inputs, outputs
 
-
     def apply_transaction(self, transaction, public_key):
         from digital_signature import verify_signature
         from account import generate_address
 
         transaction.validate_structure()
 
-        if transaction.type != "transfer":
-            raise ValueError("Only transfer transactions are supported")
+        if transaction.type not in {"transfer", "stake", "unstake"}:
+            raise ValueError("Unsupported transaction type")
 
         if not transaction.inputs:
             raise ValueError("Transaction must have at least one input")
@@ -222,10 +239,10 @@ class UTXOSet:
 
         input_ids = [
             (
-                input_data["transaction_id"],
-                input_data["output_number"]
+                item["transaction_id"],
+                item["output_number"]
             )
-            for input_data in transaction.inputs
+            for item in transaction.inputs
         ]
 
         if len(input_ids) != len(set(input_ids)):
@@ -242,21 +259,58 @@ class UTXOSet:
             if utxo is None:
                 raise ValueError("Input UTXO not found")
 
-            if utxo.locked:
-                raise ValueError("Cannot spend locked UTXO")
-
             if utxo.address != sender_address:
                 raise ValueError("Input does not belong to sender")
+
+            if transaction.type == "transfer" and utxo.locked:
+                raise ValueError("Cannot spend locked UTXO")
+
+            if transaction.type == "stake" and utxo.locked:
+                raise ValueError("Cannot stake already locked UTXO")
+
+            if transaction.type == "unstake" and not utxo.locked:
+                raise ValueError("Cannot unstake unlocked UTXO")
 
             input_utxos.append(utxo)
 
         input_total = sum(utxo.amount for utxo in input_utxos)
+
         output_total = sum(
             output["amount"] for output in transaction.outputs
         )
 
         if output_total + transaction.fee > input_total:
             raise ValueError("Insufficient input amount")
+
+        if transaction.type == "transfer":
+            if any(output.get("locked", False) for output in transaction.outputs):
+                raise ValueError("Transfer outputs cannot be locked")
+
+        elif transaction.type == "stake":
+            locked_outputs = [
+                output
+                for output in transaction.outputs
+                if output.get("locked", False)
+            ]
+
+            if not locked_outputs:
+                raise ValueError("Stake must contain a locked output")
+
+            if any(
+                output["address"] != sender_address
+                for output in transaction.outputs
+            ):
+                raise ValueError("Stake outputs must belong to the validator")
+
+        elif transaction.type == "unstake":
+            if any(output.get("locked", False) for output in transaction.outputs):
+                raise ValueError("Unstake outputs must be unlocked")
+
+            if any(
+                output["address"] != sender_address
+                for output in transaction.outputs
+            ):
+                raise ValueError("Unstake outputs must belong to the validator")
 
         new_utxos = []
 
@@ -274,6 +328,7 @@ class UTXOSet:
 
             new_utxos.append(new_utxo)
 
+        # Update the UTXO set only after all validations pass.
         for utxo in input_utxos:
             self.remove_utxo(
                 utxo.transaction_id,
