@@ -13,6 +13,7 @@ class Blockchain:
         self.blocks = []
         self.pending_records = []
         self.load()
+
     def save(self):
         data = {
             "blocks": [
@@ -23,14 +24,17 @@ class Blockchain:
                     "merkle_root": block.merkle_root,
                     "miner": block.miner,
                     "nonce": block.nonce,
-                    "records": block.records
+                    "records": block.records,
+                    "signature": block.signature
                 }
                 for block in self.blocks
             ],
             "pending_records": self.pending_records
         }
+
         with open(self.file_name, "w") as file:
             json.dump(data, file, indent=4)
+
     def load(self):
         if not os.path.exists(self.file_name):
             self.create_genesis_block()
@@ -40,6 +44,7 @@ class Blockchain:
             data = json.load(file)
 
         self.pending_records = data.get("pending_records", [])
+
         self.blocks = [
             Block(
                 item["index"],
@@ -48,18 +53,20 @@ class Blockchain:
                 item["merkle_root"],
                 item["miner"],
                 item["nonce"],
-                item["records"]
+                item["records"],
+                item.get("signature")
             )
             for item in data.get("blocks", [])
         ]
+
         if not self.blocks:
             self.create_genesis_block()
 
     def create_genesis_block(self):
         records = ["Genesis Block"]
-
         tree = build_merkle_tree(records)
         merkle_root = tree[-1][0]
+
         genesis = Block(
             0,
             int(time.time()),
@@ -72,6 +79,7 @@ class Blockchain:
 
         self.blocks.append(genesis)
         self.save()
+
     def add_record(self, record):
         self.load()
         self.pending_records.append(record)
