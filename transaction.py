@@ -1,67 +1,58 @@
+import time
 from hash_function import sha256
 
 
 class Transaction:
 
-    def __init__(self, sender, recipient, amount, fee=0):
-        if not isinstance(sender, str) or not sender:
-            raise ValueError("Sender cannot be empty")
-
-        if not isinstance(recipient, str) or not recipient:
-            raise ValueError("Recipient cannot be empty")
-
-        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
-            raise ValueError("Amount must be a positive integer")
-
-        if not isinstance(fee, int) or isinstance(fee, bool) or fee < 0:
-            raise ValueError("Fee cannot be negative")
-
-        self.sender = sender
-        self.recipient = recipient
-        self.amount = amount
-        self.fee = fee
+    def __init__(
+        self,
+        transaction_type,
+        inputs,
+        outputs,
+        note=""
+    ):
+        self.type = transaction_type
+        self.inputs = inputs
+        self.outputs = outputs
+        self.note = note
+        self.timestamp = time.time()
         self.signature = None
         self.transaction_id = None
 
     def to_dict(self):
         return {
-            "sender": self.sender,
-            "recipient": self.recipient,
-            "amount": self.amount,
-            "fee": self.fee
+            "type": self.type,
+            "inputs": self.inputs,
+            "outputs": self.outputs,
+            "note": self.note,
+            "timestamp": self.timestamp
         }
 
     def calculate_hash(self):
-        transaction_data = (
-            f"{self.sender}|{self.recipient}|"
-            f"{self.amount}|{self.fee}"
-        )
-
+        transaction_data = str(self.to_dict())
         self.transaction_id = sha256(transaction_data)
         return self.transaction_id
     
-    def sign(self, private_key):
-        self.calculate_hash()
+    def validate_structure(self):
+        valid_types = {
+            "faucet",
+            "reward",
+            "transfer",
+            "stake",
+            "unstake",
+            "genesis"
+        }
 
-        from digital_signature import sign_message
+        if self.type not in valid_types:
+            raise ValueError("Invalid transaction type")
 
-        self.signature = sign_message(
-            self.transaction_id,
-            private_key
-        )
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list")
 
-        return self.signature
+        if not isinstance(self.outputs, list) or not self.outputs:
+            raise ValueError("Outputs must be a non-empty list")
 
-    def verify(self, public_key):
-        if self.signature is None:
-            return False
+        if not isinstance(self.note, str):
+            raise ValueError("Note must be a string")
 
-        from digital_signature import verify_signature
-
-        self.calculate_hash()
-
-        return verify_signature(
-            self.transaction_id,
-            self.signature,
-            public_key
-        )
+        return True
