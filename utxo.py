@@ -119,6 +119,34 @@ class UTXOSet:
 
         raise ValueError("Insufficient funds")
 
+    def create_change_output(self, address, input_total, amount, fee=0):
+        if not isinstance(address, str) or not address:
+            raise ValueError("Address cannot be empty")
+
+        values = (input_total, amount, fee)
+
+        if any(
+            not isinstance(value, int) or isinstance(value, bool)
+            for value in values
+        ):
+            raise ValueError("Amounts must be integers")
+
+        if input_total <= 0 or amount <= 0 or fee < 0:
+            raise ValueError("Invalid transaction amounts")
+
+        change = input_total - amount - fee
+
+        if change < 0:
+            raise ValueError("Insufficient funds")
+
+        if change == 0:
+            return None
+
+        return {
+            "address": address,
+            "amount": change
+        }
+
     def apply_transaction(self, transaction, public_key):
         from digital_signature import verify_signature
         from account import generate_address
