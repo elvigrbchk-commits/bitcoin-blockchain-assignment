@@ -51,3 +51,5 @@ class UTXO:
             and not self.locked
             and self.amount > 0
         )
+    def get_id(self):
+        return f"{self.transaction_id}:{self.output_number}"
