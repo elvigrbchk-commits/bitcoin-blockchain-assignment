@@ -94,3 +94,18 @@ class UTXOSet:
             for utxo in self.utxos.values()
             if utxo.is_spendable(address)
         ]
+    def select_utxos(self, address, amount):
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+            raise ValueError("Amount must be a positive integer")
+
+        selected = []
+        total = 0
+
+        for utxo in self.get_spendable_utxos(address):
+            selected.append(utxo)
+            total += utxo.amount
+
+            if total >= amount:
+                return selected
+
+        raise ValueError("Insufficient funds")
