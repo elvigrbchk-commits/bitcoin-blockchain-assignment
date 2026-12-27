@@ -1,5 +1,6 @@
 from merkle_tree import build_merkle_tree
 
+
 def verify_block(block):
     tree = build_merkle_tree(block.records)
     calculated_root = tree[-1][0]
@@ -7,17 +8,25 @@ def verify_block(block):
     if calculated_root != block.merkle_root:
         return False
 
-    if block.index > 0:
-        if not block.calculate_hash().startswith("00"):
-            return False
+    if block.index == 0:
+        return True
 
-    return True
+    if block.signature is None:
+        return False
+
+    if block.validator_public_key is None:
+        return False
+
+    return block.verify_signature()
 
 
 def verify_blockchain(blockchain):
     blockchain.load()
 
     if not blockchain.blocks:
+        return False
+
+    if blockchain.blocks[0].index != 0:
         return False
 
     for i, block in enumerate(blockchain.blocks):

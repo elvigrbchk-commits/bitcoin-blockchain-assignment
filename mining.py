@@ -2,13 +2,33 @@ import time
 
 from block import Block
 from merkle_tree import build_merkle_tree
+from pos import select_validator
+from wallet import load_wallet
+from account import generate_address
+from utxo import UTXO
+
+
+BLOCK_REWARD = 10
 
 
 def mine_block(blockchain):
     blockchain.load()
 
+    validator_address = select_validator(blockchain.utxo_set)
+
+    wallet = load_wallet(validator_address)
+
+    if wallet["address"] != validator_address:
+        raise ValueError("Wallet address does not match validator address")
+
+    if generate_address(wallet["public_key"]) != validator_address:
+        raise ValueError("Invalid validator public key")
+
     records = blockchain.pending_records.copy()
-    records.insert(0, f"{blockchain.miner}: 50")
+    records.insert(
+        0,
+        f"Block reward: {BLOCK_REWARD} to {validator_address}"
+    )
 
     tree = build_merkle_tree(records)
     merkle_root = tree[-1][0]
@@ -16,22 +36,31 @@ def mine_block(blockchain):
     previous_block = blockchain.blocks[-1]
 
     block = Block(
-        previous_block.index + 1,
-        int(time.time()),
-        previous_block.calculate_hash(),
-        merkle_root,
-        blockchain.miner,
-        0,
-        records
+        index=previous_block.index + 1,
+        timestamp=int(time.time()),
+        previous_hash=previous_block.calculate_hash(),
+        merkle_root=merkle_root,
+        miner=validator_address,
+        nonce=0,
+        records=records
     )
 
-    while True:
-        block_hash = block.calculate_hash()
+    block.sign_block(
+        wallet["private_key"],
+        wallet["public_key"]
+    )
 
-        if block_hash.startswith("00"):
-            break
+    if not block.verify_signature():
+        raise ValueError("Block signature verification failed")
 
-        block.nonce += 1
+    reward_utxo = UTXO(
+        transaction_id=block.calculate_hash(),
+        output_number=0,
+        address=validator_address,
+        amount=BLOCK_REWARD
+    )
+
+    blockchain.utxo_set.add_utxo(reward_utxo)
 
     blockchain.blocks.append(block)
     blockchain.pending_records = []
