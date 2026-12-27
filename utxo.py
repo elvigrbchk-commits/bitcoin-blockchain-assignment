@@ -147,6 +147,52 @@ class UTXOSet:
             "amount": change
         }
 
+    def create_transaction_outputs(
+        self,
+        sender_address,
+        recipient_address,
+        amount,
+        fee=0
+    ):
+        if not isinstance(recipient_address, str) or not recipient_address:
+            raise ValueError("Recipient address cannot be empty")
+
+        selected_utxos = self.select_utxos(
+            sender_address,
+            amount + fee
+        )
+
+        input_total = sum(
+            utxo.amount for utxo in selected_utxos
+        )
+
+        outputs = [
+            {
+                "address": recipient_address,
+                "amount": amount
+            }
+        ]
+
+        change_output = self.create_change_output(
+            sender_address,
+            input_total,
+            amount,
+            fee
+        )
+
+        if change_output is not None:
+            outputs.append(change_output)
+
+        inputs = [
+            {
+                "transaction_id": utxo.transaction_id,
+                "output_number": utxo.output_number
+            }
+            for utxo in selected_utxos
+        ]
+
+        return inputs, outputs
+
     def apply_transaction(self, transaction, public_key):
         from digital_signature import verify_signature
         from account import generate_address
