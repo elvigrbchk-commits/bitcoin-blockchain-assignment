@@ -1,6 +1,7 @@
 import unittest
 
 from utxo import UTXO, UTXOSet
+from transaction import Transaction
 
 
 class TestUTXO(unittest.TestCase):
@@ -56,8 +57,48 @@ class TestUTXOSet(unittest.TestCase):
         available = self.utxo_set.get_spendable_utxos("Alice")
         self.assertEqual(len(available), 1)
         self.assertEqual(available[0].amount, 100)
+    def test_apply_transaction(self):
+        wallet = UTXOSet()
+        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
+
+        transaction = Transaction(
+            "transfer",
+            [
+                {
+                    "transaction_id": "abc123",
+                    "output_number": 0
+                }
+            ],
+            [
+                {"address": "Bob", "amount": 70},
+                {"address": "Alice", "amount": 30}
+            ]
+        )
+
+        self.assertTrue(wallet.apply_transaction(transaction))
+        self.assertEqual(wallet.get_balance("Alice"), 30)
+        self.assertEqual(wallet.get_balance("Bob"), 70)
+
+    def test_double_spending_prevention(self):
+        wallet = UTXOSet()
+        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
+
+        transaction = Transaction(
+            "transfer",
+            [
+                {
+                    "transaction_id": "abc123",
+                    "output_number": 0
+                }
+            ],
+            [{"address": "Bob", "amount": 100}]
+        )
+
+        wallet.apply_transaction(transaction)
+
+        with self.assertRaises(ValueError):
+            wallet.apply_transaction(transaction)
 
 
 if __name__ == "__main__":
     unittest.main()
-    
