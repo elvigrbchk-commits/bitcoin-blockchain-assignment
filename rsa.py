@@ -88,4 +88,31 @@ def generate_prime(bits):
         if is_prime(candidate):
             return candidate
 
+def generate_keys(bits=512):
+    if bits < 512:
+        raise ValueError("RSA key size must be at least 512 bits")
 
+    while True:
+        p = generate_prime(bits // 2)
+        q = generate_prime(bits - bits // 2)
+
+        if p == q:
+            continue
+
+        n = p * q
+
+        if n.bit_length() < bits:
+            continue
+
+        phi = (p - 1) * (q - 1)
+        e = 65537
+
+        if gcd(e, phi) != 1:
+            continue
+
+        d = modular_inverse(e, phi)
+
+        public_key = (e, n)
+        private_key = (d, n)
+
+        return public_key, private_key
