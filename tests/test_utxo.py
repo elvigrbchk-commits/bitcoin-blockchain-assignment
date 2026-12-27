@@ -98,6 +98,35 @@ class TestUTXOSet(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             wallet.apply_transaction(transaction)
+    def test_insufficient_input_amount(self):
+        wallet = UTXOSet()
+        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
+
+        transaction = Transaction(
+            "transfer",
+            [{"transaction_id": "abc123", "output_number": 0}],
+            [{"address": "Bob", "amount": 150}]
+        )
+
+        with self.assertRaises(ValueError):
+            wallet.apply_transaction(transaction)
+
+        self.assertEqual(wallet.get_balance("Alice"), 100)
+
+    def test_locked_utxo_cannot_be_spent(self):
+        wallet = UTXOSet()
+        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100, True))
+
+        transaction = Transaction(
+            "transfer",
+            [{"transaction_id": "abc123", "output_number": 0}],
+            [{"address": "Bob", "amount": 100}]
+        )
+
+        with self.assertRaises(ValueError):
+            wallet.apply_transaction(transaction)
+
+        self.assertEqual(len(wallet.utxos), 1)
 
 
 if __name__ == "__main__":
