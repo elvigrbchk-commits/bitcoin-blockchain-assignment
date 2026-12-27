@@ -53,3 +53,30 @@ class UTXO:
         )
     def get_id(self):
         return f"{self.transaction_id}:{self.output_number}"
+
+class UTXOSet:
+
+    def __init__(self):
+        self.utxos = {}
+
+    def add_utxo(self, utxo):
+        if not isinstance(utxo, UTXO):
+            raise TypeError("Expected a UTXO object")
+
+        utxo_id = utxo.get_id()
+
+        if utxo_id in self.utxos:
+            raise ValueError("UTXO already exists")
+
+        self.utxos[utxo_id] = utxo
+
+    def get_utxo(self, transaction_id, output_number):
+        utxo_id = f"{transaction_id}:{output_number}"
+        return self.utxos.get(utxo_id)
+
+    def get_balance(self, address):
+        return sum(
+            utxo.amount
+            for utxo in self.utxos.values()
+            if utxo.address == address and not utxo.locked
+        )
