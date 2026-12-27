@@ -45,4 +45,9 @@ class UTXO:
             "amount": self.amount,
             "locked": self.locked
         }
-    
+    def is_spendable(self, address):
+        return (
+            self.address == address
+            and not self.locked
+            and self.amount > 0
+        )
