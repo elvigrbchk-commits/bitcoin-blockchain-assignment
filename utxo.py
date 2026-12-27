@@ -180,8 +180,10 @@ class UTXOSet:
             output["amount"] for output in transaction.outputs
         )
 
-        if output_total > input_total:
+        if output_total + transaction.fee > input_total:
             raise ValueError("Insufficient input amount")
+
+        transaction_id = transaction.calculate_hash()
 
         for utxo in input_utxos:
             self.remove_utxo(
