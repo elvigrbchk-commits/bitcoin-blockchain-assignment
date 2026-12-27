@@ -45,14 +45,17 @@ class UTXO:
             "amount": self.amount,
             "locked": self.locked
         }
+
     def is_spendable(self, address):
         return (
             self.address == address
             and not self.locked
             and self.amount > 0
         )
+
     def get_id(self):
         return f"{self.transaction_id}:{self.output_number}"
+
 
 class UTXOSet:
 
@@ -80,6 +83,7 @@ class UTXOSet:
             for utxo in self.utxos.values()
             if utxo.address == address and not utxo.locked
         )
+
     def remove_utxo(self, transaction_id, output_number):
         utxo_id = f"{transaction_id}:{output_number}"
 
@@ -87,15 +91,20 @@ class UTXOSet:
             raise ValueError("UTXO not found")
 
         return self.utxos.pop(utxo_id)
-   
+
     def get_spendable_utxos(self, address):
         return [
             utxo
             for utxo in self.utxos.values()
             if utxo.is_spendable(address)
         ]
+
     def select_utxos(self, address, amount):
-        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+        if (
+            not isinstance(amount, int)
+            or isinstance(amount, bool)
+            or amount <= 0
+        ):
             raise ValueError("Amount must be a positive integer")
 
         selected = []
@@ -110,7 +119,10 @@ class UTXOSet:
 
         raise ValueError("Insufficient funds")
 
-    def apply_transaction(self, transaction):
+    def apply_transaction(self, transaction, public_key):
+        from digital_signature import verify_signature
+        from account import generate_address
+
         transaction.validate_structure()
 
         if transaction.type != "transfer":
@@ -118,6 +130,20 @@ class UTXOSet:
 
         if not transaction.inputs:
             raise ValueError("Transaction must have at least one input")
+
+        if transaction.signature is None:
+            raise ValueError("Transaction is not signed")
+
+        transaction_id = transaction.calculate_hash()
+
+        if not verify_signature(
+            transaction_id,
+            transaction.signature,
+            public_key
+        ):
+            raise ValueError("Invalid transaction signature")
+
+        sender_address = generate_address(public_key)
 
         input_ids = [
             (
@@ -144,15 +170,18 @@ class UTXOSet:
             if utxo.locked:
                 raise ValueError("Cannot spend locked UTXO")
 
+            if utxo.address != sender_address:
+                raise ValueError("Input does not belong to sender")
+
             input_utxos.append(utxo)
 
         input_total = sum(utxo.amount for utxo in input_utxos)
-        output_total = sum(output["amount"] for output in transaction.outputs)
+        output_total = sum(
+            output["amount"] for output in transaction.outputs
+        )
 
         if output_total > input_total:
             raise ValueError("Insufficient input amount")
-
-        transaction_id = transaction.calculate_hash()
 
         for utxo in input_utxos:
             self.remove_utxo(
