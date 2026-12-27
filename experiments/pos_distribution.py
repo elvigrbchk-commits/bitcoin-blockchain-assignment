@@ -1,4 +1,3 @@
-
 import sys
 import tempfile
 from pathlib import Path
@@ -42,6 +41,7 @@ def run_experiment():
                 }
 
             first_validator = next(iter(validators))
+
             blockchain = Blockchain(
                 miner="InitialValidator",
                 file_name=str(temp_path / "pos_chain.json"),
@@ -49,20 +49,27 @@ def run_experiment():
             )
 
             for address, validator in validators.items():
-                blockchain.utxo_set.add_utxo(
-                    UTXO(
-                        transaction_id=f"stake_{address}",
-                        output_number=0,
-                        address=address,
-                        amount=validator["stake"],
-                        locked=True
+                additional_stake = validator["stake"]
+
+                if address == first_validator:
+                    additional_stake -= 50
+
+                if additional_stake > 0:
+                    blockchain.utxo_set.add_utxo(
+                        UTXO(
+                            transaction_id=f"stake_{address}",
+                            output_number=0,
+                            address=address,
+                            amount=additional_stake,
+                            locked=True
+                        )
                     )
-                )
 
             blockchain.save()
 
             block_counts = Counter()
 
+            # Mine 100 blocks
             for _ in range(BLOCKS_COUNT):
                 block = mine_block(blockchain)
                 block_counts[block.miner] += 1

@@ -1,12 +1,12 @@
 from rsa import generate_keys
 from hash_function import sha256
 
-def create_account_artificial(name):
+def create_account(name):
     if not isinstance(name, str) or not name.strip():
         raise ValueError("Account name cannot be empty")
 
     public_key, private_key = generate_keys(512)
-    address = generate_address_artificial(public_key)
+    address = generate_address(public_key)
 
     account = {
         "name": name.strip(),
@@ -18,7 +18,7 @@ def create_account_artificial(name):
 
     return account
 
-def generate_address_artificial(public_key):
+def generate_address(public_key):
     e, n = public_key
 
     public_key_data = f"{e}:{n}"
