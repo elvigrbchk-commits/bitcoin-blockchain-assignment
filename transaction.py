@@ -9,12 +9,17 @@ class Transaction:
         transaction_type,
         inputs,
         outputs,
-        note=""
+        note="",
+        fee=0
     ):
+        if not isinstance(fee, int) or isinstance(fee, bool) or fee < 0:
+            raise ValueError("Fee must be a non-negative integer")
+
         self.type = transaction_type
         self.inputs = inputs
         self.outputs = outputs
         self.note = note
+        self.fee = fee
         self.timestamp = time.time()
         self.signature = None
         self.transaction_id = None
@@ -25,6 +30,7 @@ class Transaction:
             "inputs": self.inputs,
             "outputs": self.outputs,
             "note": self.note,
+            "fee": self.fee,
             "timestamp": self.timestamp
         }
 
@@ -54,6 +60,13 @@ class Transaction:
 
         if not isinstance(self.note, str):
             raise ValueError("Note must be a string")
+
+        if (
+            not isinstance(self.fee, int)
+            or isinstance(self.fee, bool)
+            or self.fee < 0
+        ):
+            raise ValueError("Fee must be a non-negative integer")
 
         for input_data in self.inputs:
             if not isinstance(input_data, dict):
@@ -97,6 +110,7 @@ class Transaction:
                 raise ValueError("Locked must be a boolean")
 
         return True
+
     def sign(self, private_key):
         self.calculate_hash()
 
