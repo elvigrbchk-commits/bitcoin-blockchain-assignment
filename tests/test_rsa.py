@@ -11,7 +11,6 @@ from rsa import (
     decrypt
 )
 
-
 class TestRSA(unittest.TestCase):
 
     def test_gcd(self):
