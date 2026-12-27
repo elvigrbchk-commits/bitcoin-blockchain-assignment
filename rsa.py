@@ -116,3 +116,26 @@ def generate_keys(bits=512):
         private_key = (d, n)
 
         return public_key, private_key
+
+def encrypt(message, public_key):
+    e, n = public_key
+
+    if not isinstance(message, int) or isinstance(message, bool):
+        raise TypeError("Message must be an integer")
+
+    if not 0 <= message < n:
+        raise ValueError("Message must be between 0 and n - 1")
+
+    return modular_exponentiation(message, e, n)
+
+
+def decrypt(ciphertext, private_key):
+    d, n = private_key
+
+    if not isinstance(ciphertext, int) or isinstance(ciphertext, bool):
+        raise TypeError("Ciphertext must be an integer")
+
+    if not 0 <= ciphertext < n:
+        raise ValueError("Ciphertext must be between 0 and n - 1")
+
+    return modular_exponentiation(ciphertext, d, n)
