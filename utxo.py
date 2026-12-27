@@ -118,7 +118,16 @@ class UTXOSet:
 
         if not transaction.inputs:
             raise ValueError("Transaction must have at least one input")
+        input_ids = [
+            (
+                input_data["transaction_id"],
+                input_data["output_number"]
+            )
+            for input_data in transaction.inputs
+        ]
 
+        if len(input_ids) != len(set(input_ids)):
+            raise ValueError("Duplicate transaction inputs")
         input_utxos = []
 
         for input_data in transaction.inputs:
