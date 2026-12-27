@@ -87,3 +87,10 @@ class UTXOSet:
             raise ValueError("UTXO not found")
 
         return self.utxos.pop(utxo_id)
+   
+    def get_spendable_utxos(self, address):
+        return [
+            utxo
+            for utxo in self.utxos.values()
+            if utxo.is_spendable(address)
+        ]
