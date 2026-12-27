@@ -97,3 +97,28 @@ class Transaction:
                 raise ValueError("Locked must be a boolean")
 
         return True
+    def sign(self, private_key):
+        self.calculate_hash()
+
+        from digital_signature import sign_message
+
+        self.signature = sign_message(
+            self.transaction_id,
+            private_key
+        )
+
+        return self.signature
+
+    def verify(self, public_key):
+        if self.signature is None:
+            return False
+
+        self.calculate_hash()
+
+        from digital_signature import verify_signature
+
+        return verify_signature(
+            self.transaction_id,
+            self.signature,
+            public_key
+        )
