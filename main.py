@@ -40,6 +40,22 @@ def main():
         blockchain.utxo_set.get_balance(account["address"])
     )
 
+    try:
+        blockchain.request_faucet(account["address"])
+        print("Faucet request added. Mine a block to receive 100 coins.")
+    except ValueError as error:
+        print("Faucet:", error)
+
+    print(
+        "Available balance:",
+        blockchain.utxo_set.get_balance(account["address"])
+    )
+
+    print(
+        "Locked stake:",
+        blockchain.utxo_set.get_stake(account["address"])
+    )
+
     while True:
         print("\nBLOCKCHAIN MENU")
         print("1. Add transaction")
