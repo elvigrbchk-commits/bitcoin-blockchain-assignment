@@ -75,3 +75,17 @@ def is_prime(number, rounds=40):
 
     return True
 
+def generate_prime(bits):
+    if bits < 2:
+        raise ValueError("Bit length must be at least 2")
+
+    while True:
+        candidate = random.getrandbits(bits)
+
+        candidate |= (1 << (bits - 1))
+        candidate |= 1
+
+        if is_prime(candidate):
+            return candidate
+
+
