@@ -15,3 +15,23 @@ def sign_message(message, private_key):
     )
 
     return signature
+
+def verify_signature(message, signature, public_key):
+    e, n = public_key
+
+    if not isinstance(signature, int) or isinstance(signature, bool):
+        return False
+
+    if not 0 <= signature < n:
+        return False
+
+    message_hash = int(sha256(message), 16)
+    message_hash %= n
+
+    decrypted_hash = modular_exponentiation(
+        signature,
+        e,
+        n
+    )
+
+    return decrypted_hash == message_hash
