@@ -80,3 +80,10 @@ class UTXOSet:
             for utxo in self.utxos.values()
             if utxo.address == address and not utxo.locked
         )
+    def remove_utxo(self, transaction_id, output_number):
+        utxo_id = f"{transaction_id}:{output_number}"
+
+        if utxo_id not in self.utxos:
+            raise ValueError("UTXO not found")
+
+        return self.utxos.pop(utxo_id)
