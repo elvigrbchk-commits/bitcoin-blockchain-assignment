@@ -127,6 +127,35 @@ class TestUTXOSet(unittest.TestCase):
             wallet.apply_transaction(transaction)
 
         self.assertEqual(len(wallet.utxos), 1)
+    def test_duplicate_inputs(self):
+        wallet = UTXOSet()
+        wallet.add_utxo(UTXO("abc123", 0, "Alice", 100))
+
+        transaction = Transaction(
+            "transfer",
+            [
+                {"transaction_id": "abc123", "output_number": 0},
+                {"transaction_id": "abc123", "output_number": 0}
+            ],
+            [{"address": "Bob", "amount": 100}]
+        )
+
+        with self.assertRaises(ValueError):
+            wallet.apply_transaction(transaction)
+
+        self.assertEqual(wallet.get_balance("Alice"), 100)
+
+    def test_missing_input_utxo(self):
+        wallet = UTXOSet()
+
+        transaction = Transaction(
+            "transfer",
+            [{"transaction_id": "unknown", "output_number": 0}],
+            [{"address": "Bob", "amount": 100}]
+        )
+
+        with self.assertRaises(ValueError):
+            wallet.apply_transaction(transaction)
 
 
 if __name__ == "__main__":
